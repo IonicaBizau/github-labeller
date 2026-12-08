@@ -38,12 +38,17 @@ Options:
                                   array like this: [{ "color": "#4aa3df", "name":
                                   "Some label name" }]).
   -i, --import <user/repository>  Import labels from a specific repository.
+  -d, --delete <labels>           Comma separated names of labels to delete (e.g.
+                                  "bug,question").
+  -D, --delete-defaults           Delete the labels GitHub creates by default (bug,
+                                  duplicate, enhancement etc).
   -h, --help                      Displays this help.
   -v, --version                   Displays version information.
 
 Examples:
   github-labeller -r ionicabizau/github-labeller -t some-token -c my-labels.json
   github-labeller -r ionicabizau -i jlord/git-it-electron -t some-token # import @jlord's labels in all my projects
+  github-labeller -r ionicabizau/github-labeller -t some-token -D # delete the default GitHub labels
 
 Documentation can be found at https://github.com/IonicaBizau/github-labeller#readme
 ```

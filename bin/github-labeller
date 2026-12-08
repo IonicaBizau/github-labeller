@@ -14,6 +14,8 @@ var repoOpt = new Clp.Option(["r", "repo"], "The repository full name (e.g. ioni
   , tokenOpt = new Clp.Option(["t", "token"], "The GitHub token.", "token")
   , configOpt = new Clp.Option(["c", "config"], "The configuration file (a JSON file containing an array like this: [{ \"color\": \"#4aa3df\", \"name\": \"Some label name\" }]).", "path")
   , importOpt = new Clp.Option(["i", "import"], "Import labels from a specific repository.", "user/repository")
+  , deleteOpt = new Clp.Option(["d", "delete"], "Comma separated names of labels to delete (e.g. \"bug,question\").", "labels")
+  , deleteDefaultsOpt = new Clp.Option(["D", "delete-defaults"], "Delete the labels GitHub creates by default (bug, duplicate, enhancement etc).")
   , parser = new Clp({
         name: Package.name
       , version: Package.version
@@ -21,6 +23,7 @@ var repoOpt = new Clp.Option(["r", "repo"], "The repository full name (e.g. ioni
       , examples: [
             "github-labeller -r ionicabizau/github-labeller -t some-token -c my-labels.json"
           , "github-labeller -r ionicabizau -i jlord/git-it-electron -t some-token # import @jlord's labels in all my projects"
+          , "github-labeller -r ionicabizau/github-labeller -t some-token -D # delete the default GitHub labels"
         ]
       , docs_url: Package.homepage
       , process: true
@@ -29,10 +32,12 @@ var repoOpt = new Clp.Option(["r", "repo"], "The repository full name (e.g. ioni
       , tokenOpt
       , configOpt
       , importOpt
+      , deleteOpt
+      , deleteDefaultsOpt
     ])
   ;
 
-if (!configOpt.is_provided && !importOpt.is_provided) {
+if (!configOpt.is_provided && !importOpt.is_provided && !deleteOpt.is_provided && !deleteDefaultsOpt.is_provided) {
     return console.log(parser.displayHelp());
 }
 
@@ -44,9 +49,18 @@ if (configOpt.value) {
     configOpt.value = Abs(configOpt.value);
 }
 
+var toRemove = (deleteOpt.value || "").split(",").map(function (c) {
+    return c.trim();
+}).filter(Boolean);
+
+if (deleteDefaultsOpt.is_provided) {
+    toRemove = toRemove.concat(GitHubLabeller.DEFAULT_LABELS);
+}
+
 function addLabels(labels) {
     var labeller = GitHubLabeller(labels || [], {
         source: importOpt.value
+      , remove: toRemove
       , repo: repoOpt.value
       , token: tokenOpt.value
     }, function (err) {
@@ -60,6 +74,12 @@ function addLabels(labels) {
             return Logger.log(new Error("Failed to add label " + label.name + " to " + owner + "/" + repo + ". " + (err.message || err)));
         }
         Logger.log("Added " + label.name + " to " + owner + "/" + repo + ".");
+    });
+    labeller.on("removed", function (owner, repo, label, err, data) {
+        if (err) {
+            return Logger.log(new Error("Failed to delete label " + label + " from " + owner + "/" + repo + ". " + (err.message || err)));
+        }
+        Logger.log("Deleted " + label + " from " + owner + "/" + repo + ".");
     });
 }
 
